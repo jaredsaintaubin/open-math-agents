@@ -1603,11 +1603,13 @@ only 2, 65537 and y as prime divisors. Grouping their reciprocals by odd
 part gives the second tail bound. The exact products over the finite
 options then miss the required interval for every entry.
 
-For a remaining prime y of at least 25 million, separate the leaves with
-y dividing p+1. Their distinct quotients (p+1)/(2y) have a reciprocal
-sum of at most 51/25. All the other leaves outside the 64-billion table
-are large. Together these estimates leave too little contribution to fill
-the gap between the exact divisor ratio and the largest admissible product. -/
+For a remaining prime y, the terminal shifts divisible by 2y give distinct
+quotients u. A shift p+1 has p congruent to 1 modulo 3. Hence u and 2u
+cannot both be such quotients. The sum of reciprocals of the quotients
+and their doubles is bounded by the same smooth Euler product, 51/25.
+If y is 2 modulo 3, the union also misses 1. These bounds leave too little
+contribution from the primes beyond the 64-billion table when y is at
+least 17 million, or 8.5 million in that residue class. -/
 /-- Check every odd squarefree cofactor over the specified available primes.
 Primality and residue tests leave the same twenty shifts down to 40423. -/
 theorem oddWindow {p : ℕ} (hp : p.Prime) (lo : 40422 < p) (cap : p ≤ 1000000000)
@@ -4653,15 +4655,120 @@ theorem repeatedLeafCharge (T A : Finset ℕ) {y : ℕ} (yp : y.Prime) (y2 : y�
       exact Finset.sum_congr rfl term
     _ ≤ _ := by simpa only [mul_comm (1/(y:ℚ)) (51/25)] using mul_le_mul_of_nonneg_left sm (by positivity : (0:ℚ)≤1/y)
 
-theorem perturbedForestTail (P F A : Finset ℕ) {B y count : ℕ} (yp : y.Prime) (_yz : y≠65537)
+theorem residueLeafCharge (T A : Finset ℕ) {y : ℕ} (yp : y.Prime) (y2 : y≠2)
+    (apr : ∀r∈A,r.Prime) (big : ∀r∈A,7933≤r) (card : A.card≤55)
+    (res : ∀p∈T,p%3=1) (odd : ∀p∈T,p%2=1) (hit : ∀p∈T,y∣p+1)
+    (allowed : ∀p∈T,∀r : ℕ,r.Prime → r∣p+1 → r∈insert 2 (insert 223 A)) :
+    (∑p∈T,2/((p:ℚ)+1)) ≤ (34/25)*(1/(y:ℚ)) ∧
+    (y%3=2 → (∑p∈T,2/((p:ℚ)+1)) ≤ (52/75)*(1/(y:ℚ))) := by
+  classical
+  let u (p : ℕ) := (p+1)/(2*y)
+  have eq (p : ℕ) (hp : p∈T) : (2*y)*u p=p+1 := by
+    apply Nat.mul_div_cancel'
+    have cp := Nat.prime_two.coprime_iff_not_dvd.mpr
+      (fun d => y2 ((Nat.prime_dvd_prime_iff_eq Nat.prime_two yp).mp d).symm)
+    exact cp.mul_dvd_of_dvd_of_dvd (by have := odd p hp; omega) (hit p hp)
+  have inj : Set.InjOn u T := by
+    intro p hp q hq e
+    have h := congrArg (fun t => (2*y)*t) e
+    simpa only [eq p hp,eq q hq,Nat.add_right_cancel_iff] using h
+  have pr {r : ℕ} (hr : r∈insert 2 (insert 223 A)) : r.Prime := by
+    rcases Finset.mem_insert.mp hr with rfl|h
+    · exact Nat.prime_two
+    rcases Finset.mem_insert.mp h with rfl|h
+    · norm_num
+    exact apr r h
+  have smooth (v : ℕ) (hv : v∈T.image u) : v≠0 ∧
+      ∀r : ℕ,r.Prime → r∣v → r∈insert 2 (insert 223 A) := by
+    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hv
+    have e := eq p hp
+    refine ⟨?_,fun r rp d => allowed p hp r rp (e ▸ dvd_mul_of_dvd_right d _)⟩
+    intro h
+    rw [h,mul_zero] at e
+    omega
+  let U := T.image u
+  let V := U.image (2*·)
+  have disj : Disjoint U V := by
+    apply Finset.disjoint_left.mpr
+    intro t hu hv
+    obtain ⟨p,hp,ep⟩ := Finset.mem_image.mp hu
+    obtain ⟨w,hw,e⟩ := Finset.mem_image.mp hv
+    obtain ⟨q,hq,eq'⟩ := Finset.mem_image.mp hw
+    have h : p+1=2*(q+1) := by
+      rw [←eq p hp,←eq q hq,ep,←e,←eq']
+      ring
+    have rp := res p hp
+    have rq := res q hq
+    omega
+  have uv (v : ℕ) (h : v∈U∪V) : v≠0 ∧ ∀r : ℕ,r.Prime → r∣v → r∈insert 2 (insert 223 A) := by
+    rcases Finset.mem_union.mp h with h|h
+    · exact smooth v h
+    obtain ⟨w,hw,rfl⟩ := Finset.mem_image.mp h
+    have sw := smooth w hw
+    refine ⟨Nat.mul_ne_zero (by decide) sw.1,?_⟩
+    intro r hp d
+    rcases hp.dvd_mul.mp d with d|d
+    · exact Finset.mem_insert.mpr (Or.inl ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp d))
+    · exact sw.2 r hp d
+  have total : (∑w∈U∪V,1/(w:ℚ)) = (3/2)*(∑w∈U,1/(w:ℚ)) := by
+    have vinj : Set.InjOn (fun w : ℕ => 2*w) U := by
+      intro a ha b hb e
+      change 2*a=2*b at e
+      omega
+    have vs : (∑w∈V,1/(w:ℚ)) = (1/2)*(∑w∈U,1/(w:ℚ)) := by
+      dsimp only [V]
+      rw [Finset.sum_image vinj,Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro w _
+      push_cast
+      ring
+    rw [Finset.sum_union disj,vs]
+    ring
+  have bound := (smooth_recip (insert 2 (insert 223 A)) (fun _ h=>pr h) (U∪V) uv).trans (ordinaryEuler A big card)
+  rw [total] at bound
+  have bound2 (hy : y%3=2) : (∑w∈U,1/(w:ℚ))≤52/75 := by
+    have omitted : 1∉U∪V := by
+      intro h
+      rcases Finset.mem_union.mp h with h|h
+      · obtain ⟨p,hp,e⟩ := Finset.mem_image.mp h
+        have f := eq p hp
+        rw [e,mul_one] at f
+        have rp := res p hp
+        omega
+      · obtain ⟨w,_,h⟩ := Finset.mem_image.mp h
+        omega
+    have extra (x : ℕ) (h : x∈insert 1 (U∪V)) :
+        x≠0 ∧ ∀r : ℕ,r.Prime → r∣x → r∈insert 2 (insert 223 A) := by
+      rcases Finset.mem_insert.mp h with rfl|h
+      · exact ⟨one_ne_zero,fun r hr d => (hr.not_dvd_one d).elim⟩
+      exact uv x h
+    have e := (smooth_recip (insert 2 (insert 223 A)) (fun _ h => pr h) _ extra).trans (ordinaryEuler A big card)
+    rw [Finset.sum_insert omitted,total] at e
+    norm_num only [Nat.cast_one,div_one] at e
+    linarith
+  have term (p : ℕ) (hp : p∈T) : 2/((p:ℚ)+1)=1/(y:ℚ)*(1/(u p:ℚ)) := by
+    have eql : 2*(y:ℚ)*(u p:ℚ)=(p:ℚ)+1 := by exact_mod_cast eq p hp
+    rw [←eql]; ring
+  have equal : (∑p∈T,2/((p:ℚ)+1))=(∑w∈U,1/(w:ℚ))*(1/(y:ℚ)) := by
+    rw [mul_comm]
+    change _=(1/(y:ℚ))*(∑v∈T.image u,1/(v:ℚ))
+    rw [Finset.sum_image inj,Finset.mul_sum]
+    exact Finset.sum_congr rfl term
+  rw [equal]
+  constructor
+  · exact mul_le_mul_of_nonneg_right (by linarith only [bound]) (by positivity)
+  · exact fun h => mul_le_mul_of_nonneg_right (bound2 h) (by positivity)
+
+theorem forestWithHitBound (P F : Finset ℕ) {B y count : ℕ}
     (data : ∀p∈P, p.Prime ∧ p≠2) (fcard : F.card ≤ count)
     (cover : ∀p∈P, ∀ r : ℕ, r.Prime → r≠2 → r∣p+1 → r=65537 ∨ r=y ∨ r∈P∪F)
     (unique : ∀p∈P, ∀q∈P, ∀r∈P∪F, r∣p+1 → r∣q+1 → p=q)
-    (y2 : y≠2) (apr : ∀r∈A,r.Prime) (abig : ∀r∈A,7933≤r) (acard : A.card≤55)
     (leafLarge : ∀p∈P,(∀r∈P, ¬r∣p+1) → ¬y∣p+1 → B<p)
-    (leafAllowed : ∀p∈P,(∀r∈P, ¬r∣p+1) → ∀r : ℕ,r.Prime → r∣p+1 → r∈insert 2 (insert 223 A))
+    {c : ℚ} (hits : ∀D : Finset ℕ, D⊆P →
+      (∀p∈D,y∣p+1) → (∀p∈D,∀r∈P,¬r∣p+1) →
+      (∑p∈D,2/((p:ℚ)+1))≤c*(1/(y:ℚ)))
     {b : ℚ} (budget : 2*(count:ℚ)/(B+1) + 12/((B:ℚ)+1) +
-      2*((65537:ℚ)/65536*1048573/1048572-1-1/65537-1/1048573) + (51/25)*(1/(y:ℚ)) ≤ b) (small : b<1) :
+      2*((65537:ℚ)/65536*1048573/1048572-1-1/65537-1/1048573) + c*(1/(y:ℚ)) ≤ b) (small : b<1) :
     (∏p∈P, (1+1/(p:ℚ)))*(1-b)≤1 := by
   classical
   let child (A : Finset ℕ) (p : ℕ) : Prop := ∃r∈A, r∣p+1
@@ -4725,10 +4832,8 @@ theorem perturbedForestTail (P F A : Finset ℕ) {B y count : ℕ} (yp : y.Prime
     (fun p hp => (data p (far hp)).1.eq_two_or_odd.resolve_left (data p (far hp)).2) pure
   norm_num only [Nat.cast_ofNat, Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.reduceSub,
     show (65537:ℚ)-1=65536 by norm_num,show (1048573:ℚ)-1=1048572 by norm_num] at charge
-  have hitCharge :=  repeatedLeafCharge D A yp y2 apr abig acard
-    (fun p hp => (data p (sL (sD hp))).1.eq_two_or_odd.resolve_left (data p (sL (sD hp))).2)
-    (fun _ h => (Finset.mem_filter.mp h).2)
-    (fun p hp => leafAllowed p (sL (sD hp)) (noChild (sD hp)))
+  have hitCharge := hits D (sD.trans sL) (fun _ h => (Finset.mem_filter.mp h).2)
+    (fun _ h => noChild (sD h))
   have total : (∑p∈L,2/((p:ℚ)+1)) ≤ b := by
     have split : (∑p∈H,2/((p:ℚ)+1)) + (∑p∈K,2/((p:ℚ)+1)) = ∑p∈U,2/((p:ℚ)+1) := Finset.sum_sdiff sK
     have rest : (∑p∈U,2/((p:ℚ)+1)) + (∑p∈D,2/((p:ℚ)+1)) = ∑p∈L,2/((p:ℚ)+1) := Finset.sum_sdiff sD
@@ -4746,6 +4851,42 @@ theorem perturbedForestTail (P F A : Finset ℕ) {B y count : ℕ} (yp : y.Prime
     have nz : (p:ℚ)≠0 := by exact_mod_cast (data p hp).1.ne_zero
     field_simp
   rwa [weq]
+
+theorem perturbedForestTail (P F A : Finset ℕ) {B y count : ℕ} (yp : y.Prime) (_yz : y≠65537)
+    (data : ∀p∈P, p.Prime ∧ p≠2) (fcard : F.card ≤ count)
+    (cover : ∀p∈P, ∀ r : ℕ, r.Prime → r≠2 → r∣p+1 → r=65537 ∨ r=y ∨ r∈P∪F)
+    (unique : ∀p∈P, ∀q∈P, ∀r∈P∪F, r∣p+1 → r∣q+1 → p=q)
+    (y2 : y≠2) (apr : ∀r∈A,r.Prime) (abig : ∀r∈A,7933≤r) (acard : A.card≤55)
+    (leafLarge : ∀p∈P,(∀r∈P, ¬r∣p+1) → ¬y∣p+1 → B<p)
+    (leafAllowed : ∀p∈P,(∀r∈P, ¬r∣p+1) → ∀r : ℕ,r.Prime → r∣p+1 → r∈insert 2 (insert 223 A))
+    {b : ℚ} (budget : 2*(count:ℚ)/(B+1) + 12/((B:ℚ)+1) +
+      2*((65537:ℚ)/65536*1048573/1048572-1-1/65537-1/1048573) + (51/25)*(1/(y:ℚ)) ≤ b) (small : b<1) :
+    (∏p∈P, (1+1/(p:ℚ)))*(1-b)≤1 := by
+  apply forestWithHitBound P F data fcard cover unique leafLarge (c:=51/25) ?_ budget small
+  intro D sub d leaf
+  exact repeatedLeafCharge D A yp y2 apr abig acard
+    (fun p hp => (data p (sub hp)).1.eq_two_or_odd.resolve_left (data p (sub hp)).2) d
+    (fun p hp => leafAllowed p (sub hp) (leaf p hp))
+
+theorem residueForestTail (P F A : Finset ℕ) {B y count : ℕ} (yp : y.Prime) (_yz : y≠65537)
+    (data : ∀p∈P, p.Prime ∧ p≠2) (fcard : F.card ≤ count)
+    (cover : ∀p∈P, ∀ r : ℕ, r.Prime → r≠2 → r∣p+1 → r=65537 ∨ r=y ∨ r∈P∪F)
+    (unique : ∀p∈P, ∀q∈P, ∀r∈P∪F, r∣p+1 → r∣q+1 → p=q)
+    (y2 : y≠2) (apr : ∀r∈A,r.Prime) (abig : ∀r∈A,7933≤r) (acard : A.card≤55)
+    (leafLarge : ∀p∈P,(∀r∈P, ¬r∣p+1) → ¬y∣p+1 → B<p)
+    (leafAllowed : ∀p∈P,(∀r∈P, ¬r∣p+1) → ∀r : ℕ,r.Prime → r∣p+1 → r∈insert 2 (insert 223 A))
+    (res : ∀p∈P,p%3=1) {c : ℚ} (cs : 34/25≤c ∨ (y%3=2 ∧ 52/75≤c))
+    {b : ℚ} (budget : 2*(count:ℚ)/(B+1) + 12/((B:ℚ)+1) +
+      2*((65537:ℚ)/65536*1048573/1048572-1-1/65537-1/1048573) + c*(1/(y:ℚ)) ≤ b) (small : b<1) :
+    (∏p∈P, (1+1/(p:ℚ)))*(1-b)≤1 := by
+  apply forestWithHitBound P F data fcard cover unique leafLarge (c:=c) ?_ budget small
+  intro D sub d leaf
+  have pair := residueLeafCharge D A yp y2 apr abig acard (fun p hp => res p (sub hp))
+    (fun p hp => (data p (sub hp)).1.eq_two_or_odd.resolve_left (data p (sub hp)).2) d
+    (fun p hp => leafAllowed p (sub hp) (leaf p hp))
+  rcases cs with h|⟨mod,le⟩
+  · exact pair.1.trans (mul_le_mul_of_nonneg_right h (by positivity))
+  · exact (pair.2 mod).trans (mul_le_mul_of_nonneg_right le (by positivity))
 
 set_option maxHeartbeats 1800000 in
 theorem canonicalGap (X : Finset ℕ)
@@ -4818,7 +4959,7 @@ theorem canonicalGap (X : Finset ℕ)
     · exact low [63463,131071] (by simp [m63463, m131071]) (by decide)
 
 set_option maxHeartbeats 800000 in
-theorem canonicalWindowConstraints {n y B floorNat : ℕ} (opts : List ℕ)
+theorem residueWindowConstraints {n y B floorNat : ℕ} (opts : List ℕ)
     (hn : Erdos1052.IsUnitaryPerfect n) (ha : 48≤n.factorization 2)
     (hz : 2≤n.factorization 65537) (yp : y.Prime) (hy : 2≤n.factorization y)
     (yl : 40422<y) (yz : y≠65537)
@@ -4831,8 +4972,9 @@ theorem canonicalWindowConstraints {n y B floorNat : ℕ} (opts : List ℕ)
     (window : ∀p : ℕ, p.Prime → 40422<p → p≤B → p%3=1 →
       (∀q : ℕ, q.Prime → q≠2 → q∣p+1 → q∈[223,7933,19423] ++ 65537 :: opts) →
       (∀q : ℕ, q.Prime → q≠2 → q≠65537 → ¬q^2∣p+1) → p∈opts)
+    {c : ℚ} (cs : 34/25≤c ∨ (y%3=2 ∧ 52/75≤c))
     {b : ℚ} (budget : 2*((10+opts.length:ℕ):ℚ)/(B+1)+12/((B:ℚ)+1)+
-      2*((65537:ℚ)/65536*1048573/1048572-1-1/65537-1/1048573)+(51/25)*(1/(y:ℚ))≤b) (small : b<1)
+      2*((65537:ℚ)/65536*1048573/1048572-1-1/65537-1/1048573)+c*(1/(y:ℚ))≤b) (small : b<1)
     (floorCheck : (floorNat:ℚ)/10000000000000 *
       ((1+1/(2:ℚ)^48)*(1+1/(65537:ℚ)^2)*(1+1/(y:ℚ)^2)) ≤
       (34360432957/34359738368)*(1-b)) :
@@ -4951,17 +5093,23 @@ theorem canonicalWindowConstraints {n y B floorNat : ℕ} (opts : List ℕ)
     have len : names.length=4+opts.length := by simp [names]; omega
     clear * - le len length
     omega
+  have lowerP {p : ℕ} (hp : p∈P) : 49468≤p := by
+    obtain ⟨pm,p2,pz,py,pf⟩ := pdata hp
+    obtain ⟨pr,dv,_⟩ := Nat.mem_primeFactors.mp pm
+    by_contra! low
+    exact pf (Finset.mem_union_left _ (List.mem_toFinset.mpr (gap p pr p2 dv (simple p pr p2 pz py) low)))
+  have resP {p : ℕ} (hp : p∈P) : p%3=1 := by
+    have lo := lowerP hp
+    have pr := (Nat.mem_primeFactors.mp (pdata hp).1).1
+    have np : ¬3∣p := by intro d; have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three pr).mp d; omega
+    have ns : ¬3∣p+1 := fun d => (show (3:ℕ)∉slots by decide) (openSlot hp (show 3∈C by decide) d)
+    omega
   have sufficient (p : ℕ) (hp : p∈P) (leaf : ∀r∈P,¬r∣p+1) (miss : ¬y∣p+1) : B<p := by
     by_contra! bound
     obtain ⟨pm,p2,pz,py,pf⟩ := pdata hp
     obtain ⟨pr,dv,_⟩ := Nat.mem_primeFactors.mp pm
-    have lo : 49468≤p := by
-      by_contra! low
-      exact pf (Finset.mem_union_left _ (List.mem_toFinset.mpr (gap p pr p2 dv (simple p pr p2 pz py) low)))
-    have residue : p%3=1 := by
-      have np : ¬3∣p := by intro d; have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three pr).mp d; omega
-      have ns : ¬3∣p+1 := fun h => (show (3:ℕ)∉slots by decide) (openSlot hp (show 3∈C by decide) h)
-      omega
+    have lo := lowerP hp
+    have residue := resP hp
     have inL := window p pr (by omega) bound residue (by
       intro r rpr r2 d
       rcases leafOpts hp leaf rpr r2 d with rz|ry|rs
@@ -4995,7 +5143,7 @@ theorem canonicalWindowConstraints {n y B floorNat : ℕ} (opts : List ℕ)
         · exact List.mem_append_left opts (by simp [h])
       · exact List.mem_append_right _ rs
     exact Finset.mem_filter.mpr ⟨List.mem_toFinset.mpr inNames,succDiv (pdata hp).1 (by simp [expo (pMem hp)]) rpr r2 d⟩
-  have tail := perturbedForestTail P F A yp yz
+  have tail := residueForestTail P F A yp yz
     (fun p hp => ⟨(Nat.mem_primeFactors.mp (pdata hp).1).1,(ordinary (pMem hp)).2.1⟩) fcard
     divCover
     (by
@@ -5003,7 +5151,7 @@ theorem canonicalWindowConstraints {n y B floorNat : ℕ} (opts : List ℕ)
       obtain ⟨rm,r2,rz,ry⟩ := ordinary hr
       have prime := (Nat.mem_primeFactors.mp rm).1
       exact pairOddCollision hn (pdata hp).1 (pdata hq).1 (by simp [expo (pMem hp)])
-        (by simp [expo (pMem hq)]) (cp prime r2) (simple r prime r2 rz ry) dp dq) (by omega) ap abig acard sufficient allowed budget small
+        (by simp [expo (pMem hq)]) (cp prime r2) (simple r prime r2 rz ry) dp dq) (by omega) ap abig acard sufficient allowed (fun _ h => resP h) cs budget small
   have memOf {p : ℕ} (pr : p.Prime) (pos : 0<n.factorization p) : p∈n.primeFactors :=
     Nat.mem_primeFactors.mpr ⟨pr,Nat.dvd_of_factorization_pos pos.ne',hn0⟩
   have zmem := memOf (by norm_num : Nat.Prime 65537) (by omega)
@@ -5085,14 +5233,56 @@ theorem canonicalWindowConstraints {n y B floorNat : ℕ} (opts : List ℕ)
     exact ne (pairOddCollision hn (oddData hp).1 (oddData hq).1 (oddData hp).2 (oddData hq).2
       (cp pr r2) (simple r pr r2 rz ry) dp dq)
 
+set_option maxHeartbeats 800000 in
+theorem canonicalWindowConstraints {n y B floorNat : ℕ} (opts : List ℕ)
+    (hn : Erdos1052.IsUnitaryPerfect n) (ha : 48≤n.factorization 2)
+    (hz : 2≤n.factorization 65537) (yp : y.Prime) (hy : 2≤n.factorization y)
+    (yl : 40422<y) (yz : y≠65537)
+    (simple : ∀r : ℕ, r.Prime → r≠2 → r≠65537 → r≠y → ¬r^2∣n)
+    (known : ∀p∈([3,5,7,19,31,223,607,3967,7933,19423]:List ℕ),p∣n)
+    (opt : ∀p∈opts, 19423<p ∧ p≤B ∧ p≠65537 ∧ p≠y)
+    (length : opts.length≤51)
+    (gap : ∀p : ℕ, p.Prime → p≠2 → p∣n → ¬p^2∣n → p<49468 →
+      p∈([3,5,7,19,31,223,607,3967,7933,19423]:List ℕ))
+    (window : ∀p : ℕ, p.Prime → 40422<p → p≤B → p%3=1 →
+      (∀q : ℕ, q.Prime → q≠2 → q∣p+1 → q∈[223,7933,19423] ++ 65537 :: opts) →
+      (∀q : ℕ, q.Prime → q≠2 → q≠65537 → ¬q^2∣p+1) → p∈opts)
+    {b : ℚ} (budget : 2*((10+opts.length:ℕ):ℚ)/(B+1)+12/((B:ℚ)+1)+
+      2*((65537:ℚ)/65536*1048573/1048572-1-1/65537-1/1048573)+(51/25)*(1/(y:ℚ))≤b) (small : b<1)
+    (floorCheck : (floorNat:ℚ)/10000000000000 *
+      ((1+1/(2:ℚ)^48)*(1+1/(65537:ℚ)^2)*(1+1/(y:ℚ)^2)) ≤
+      (34360432957/34359738368)*(1-b)) :
+    ∃X : Finset ℕ, X⊆opts.toFinset ∧
+      (∏p∈X,(1+1/(p:ℚ))) ≤ 34360432957/34359738368 ∧
+      (floorNat:ℚ)/10000000000000 ≤ (∏p∈X,(1+1/(p:ℚ))) ∧
+      (∀ {p r : ℕ}, p∈X → r∈opts → r.Prime → r∣p+1 → r∈X) ∧
+      (∀ {p q r : ℕ}, p∈X → q∈X → p≠q → r.Prime →
+        r≠2 → r≠65537 → r≠y → r∣p+1 → r∣q+1 → False) := by
+  exact residueWindowConstraints opts hn ha hz yp hy yl yz simple known opt length gap window
+    (c:=51/25) (Or.inl (by norm_num)) budget small floorCheck
+
 set_option maxHeartbeats 1000000 in
-theorem smallUnlistedPartner {n y : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+theorem partnerByResidue {n y : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀q, q∈S ↔ q.Prime ∧ q≠2 ∧ q^2∣n) (hz : 65537∈S)
     (known : ∀p∈([3,5,7,19,31,223,607,3967,7933,19423]:List ℕ),p∣n) (ha : 48≤padicValNat 2 n)
     (gap : ∀q : ℕ, q.Prime → q∣n → ¬q^2∣n → q<49468 →
       q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=19 ∨ q=31 ∨ q=223 ∨ q=607 ∨ q=3967 ∨ q=7933 ∨ q=19423)
-    (pair : S.card=2) (hy : y∈S) (yz : y≠65537) : y<25000000 := by
-  by_contra! large
+    (pair : S.card=2) (hy : y∈S) (yz : y≠65537) : y<17000000 ∧ (y%3=2 → y<8500000) := by
+  suffices ex : 8500000≤y →
+      (∃c : ℚ,(34/25≤c ∨ (y%3=2 ∧ 52/75≤c)) ∧ c*(1/(y:ℚ))≤816/10000000000) → False by
+    constructor
+    · by_contra! large
+      refine ex (by omega) ⟨34/25,Or.inl le_rfl,?_⟩
+      have lower : (17000000:ℚ)≤y := by exact_mod_cast large
+      have h := one_div_le_one_div_of_le (by norm_num : (0:ℚ)<17000000) lower
+      linarith only [h]
+    · intro mod
+      by_contra! large
+      refine ex large ⟨52/75,Or.inr ⟨mod,le_rfl⟩,?_⟩
+      have lower : (8500000:ℚ)≤y := by exact_mod_cast large
+      have h := one_div_le_one_div_of_le (by norm_num : (0:ℚ)<8500000) lower
+      linarith only [h]
+  intro large ⟨c,cs,hit⟩
   obtain ⟨yp,y2,ysq⟩ := (hS y).mp hy
   have cnt : (S.erase 65537).card=1 := by rw [Finset.card_erase_of_mem hz,pair]
   obtain ⟨u,e⟩ := Finset.card_eq_one.mp cnt
@@ -5123,21 +5313,20 @@ theorem smallUnlistedPartner {n y : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnit
   have narrow (q : ℕ) (pr : q.Prime) (n2 : q≠2) (d : q∣n) (sq : ¬q^2∣n) (ub : q<49468) :
       q∈([3,5,7,19,31,223,607,3967,7933,19423]: List ℕ) := by
     simpa only [List.mem_cons,List.not_mem_nil,or_false] using (gap q pr d sq ub).resolve_left n2
-  have yl : (25000000:ℚ)≤y := by exact_mod_cast large
-  have i1 := one_div_le_one_div_of_le (by norm_num : (0:ℚ)<25000000) yl
-  have i2 := one_div_le_one_div_of_le (by norm_num : (0:ℚ)<(25000000:ℚ)^2) (pow_le_pow_left₀ (by norm_num) yl 2)
+  have yl : (8500000:ℚ)≤y := by exact_mod_cast large
+  have i2 := one_div_le_one_div_of_le (by norm_num : (0:ℚ)<(8500000:ℚ)^2) (pow_le_pow_left₀ (by norm_num) yl 2)
   have budget : 2*((10+opts.length:ℕ):ℚ)/64000000001+12/64000000001+
-      2*((65537:ℚ)/65536*1048573/1048572-1-1/65537-1/1048573)+(51/25)*(1/(y:ℚ))≤84/1000000000 := by
+      2*((65537:ℚ)/65536*1048573/1048572-1-1/65537-1/1048573)+c*(1/(y:ℚ))≤84/1000000000 := by
     rw [show opts.length=43 by decide]
-    norm_num at i1 ⊢
-    linarith
+    norm_num at hit ⊢
+    linarith only [hit]
   have floorCheck : (10000201301987:ℚ)/10000000000000 *
       ((1+1/(2:ℚ)^48)*(1+1/(65537:ℚ)^2)*(1+1/(y:ℚ)^2)) ≤
       (34360432957/34359738368)*(1-84/1000000000) := by
     norm_num at i2 ⊢
     linarith only [i2]
-  obtain ⟨X,sub,hi,lo,need,clash⟩ := canonicalWindowConstraints opts hn en2 ez yp ey (by omega) yz simple known opt
-    (by decide) narrow pairWindow64000000000 (b:=84/1000000000)
+  obtain ⟨X,sub,hi,lo,need,clash⟩ := residueWindowConstraints opts hn en2 ez yp ey (by omega) yz simple known opt
+    (by decide) narrow pairWindow64000000000 cs (b:=84/1000000000)
     (by simpa only [Nat.cast_ofNat,show (64000000000:ℚ)+1=64000000001 by norm_num] using budget) (by norm_num) floorCheck
   apply canonicalGap X sub hi lo need
   intro p q r hp hq ne pr r2 rz mem dp dq
@@ -5148,6 +5337,15 @@ theorem smallUnlistedPartner {n y : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnit
     · simp only [List.mem_cons,List.not_mem_nil,or_false] at hs; omega
     · exact notOpt ho
   exact clash hp hq ne pr r2 rz ry dp dq
+
+set_option maxHeartbeats 1000000 in
+theorem smallUnlistedPartner {n y : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (hS : ∀q, q∈S ↔ q.Prime ∧ q≠2 ∧ q^2∣n) (hz : 65537∈S)
+    (known : ∀p∈([3,5,7,19,31,223,607,3967,7933,19423]:List ℕ),p∣n) (ha : 48≤padicValNat 2 n)
+    (gap : ∀q : ℕ, q.Prime → q∣n → ¬q^2∣n → q<49468 →
+      q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=19 ∨ q=31 ∨ q=223 ∨ q=607 ∨ q=3967 ∨ q=7933 ∨ q=19423)
+    (pair : S.card=2) (hy : y∈S) (yz : y≠65537) : y<25000000 := by
+  exact (partnerByResidue hn hS hz known ha gap pair hy yz).1.trans_le (by decide)
 
 lemma evenFixedExponent {k : ℕ} (h : k%32=16 ∨ 128∣k) : Even k := by
   apply Nat.even_iff.mpr
@@ -5179,7 +5377,7 @@ def H1 : Prop :=
     2 ≤ S.card → S.card ≤ 121 →
     (1:ℚ)/1000000000 < (∑ p ∈ S.erase 65537, 1/(p:ℚ)) →
     (∃ p ∈ S, p ≠ 65537 ∧ 40423 ≤ p ∧ p < 1000000000*(S.card-1) ∧ p < 120000000000) →
-    (S.card=2 → ∀ p ∈ S, Even (n.factorization p) ∧ p<25000000 ∧
+    (S.card=2 → ∀ p ∈ S, Even (n.factorization p) ∧ p<17000000 ∧ (p%3=2 → p<8500000) ∧
       p ∉ ([63463,131071,155383,262147,524287,1015423,1048573,4194271,8123383,8662657,16777183,17325313,33554167,67108351,116916223,116917561,277205023,536866807,554410111,636452863] : List ℕ)) →
     padicValNat 2 n ≤ A
 
@@ -5258,13 +5456,14 @@ theorem main : H1 → H2 → H3 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1
     have mass := Window1052.otherRepeatedMass hn hS hs known h48 hgap
     obtain ⟨card,upper,second⟩ := Window1052.additionalPrimeBounds hs (fun p hp => ((hS p).mp hp).1) hthin
       (fun p hp => (hadm p hp).2) hweight mass
-    have parity (pair : S.card=2) (p : ℕ) (hp : p∈S) : Even (n.factorization p) ∧ p<25000000 ∧
+    have parity (pair : S.card=2) (p : ℕ) (hp : p∈S) : Even (n.factorization p) ∧ p<17000000 ∧ (p%3=2 → p<8500000) ∧
         p∉([63463,131071,155383,262147,524287,1015423,1048573,4194271,8123383,8662657,16777183,17325313,33554167,67108351,116916223,116917561,277205023,536866807,554410111,636452863]:List ℕ) := by
       by_cases fixed : p=65537
       · subst p
-        exact ⟨Window1052.evenFixedExponent he,by decide,by decide⟩
+        exact ⟨Window1052.evenFixedExponent he,by decide,fun _ => by decide,by decide⟩
       have excluded := Window1052.noListedPartner hn hS hs known h48 hgap pair hp fixed
-      refine ⟨?_,Window1052.smallUnlistedPartner hn hS hs known h48 hgap pair hp fixed,excluded⟩
+      obtain ⟨upperY,upperTwo⟩ := Window1052.partnerByResidue hn hS hs known h48 hgap pair hp fixed
+      refine ⟨?_,upperY,upperTwo,excluded⟩
       by_contra h
       exact excluded (Window1052.oddPartner hn hS hs known h48 hgap hthin pair hp fixed (Nat.not_even_iff_odd.mp h))
     exact (hA hm4 hpow he (odd_part_16 hn h2 hm4 (sublist _ (by decide)))
