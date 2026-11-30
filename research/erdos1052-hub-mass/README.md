@@ -42,6 +42,28 @@ The binary exponent `a` is not in these bounds.
 8. `leastRepeatedByTallCount` (same file). Let `m` be the number of the primes that are tall at level `b`.
    Some repeated prime is at most `(⌊log₂ (m + 2)⌋ + 2)^(K (⌊log₂ (b + 2)⌋ + 1))`.
 
+
+## Parity of the tall exponents (file `OddExponentSieve1052.lean`)
+
+Let `q` be a repeated prime with odd exponent `e`. Then `q + 1` divides `q^e + 1`.
+Thus `q` supplies each odd prime factor of `q + 1`, as a simple prime does. The sieve for the simple primes applies to `q`.
+
+P1. `oddTallBounded`. The tall primes with odd exponent have reciprocal sum at most 1, if the least repeated prime
+    is large in terms of the reciprocal sum of the tall primes with even exponent.
+P2. `evenTallMass`. There is an absolute constant `A`. For each level `b`, some repeated prime `r` satisfies
+    `log r ≤ A (1 + log (b + 2)) (1 + Σ 1/q)`. The sum is over the primes `q` that are tall at level `b`
+    and have an even exponent. This statement is stronger than result 2.
+P3. `oddTallRatio`. Assume that each repeated prime `q` with `e(q) > q^b` has odd exponent.
+    Then some repeated prime is at most `(3 (b + 2))^A`.
+
+P4. `finite_iff_fixed_and_evenTallBounded` (file `EvenTallFiniteness1052.lean`). The finiteness of the unitary perfect
+    numbers is equivalent to two statements together. The first is the finiteness, for each odd prime `p`, of the
+    unitary perfect numbers divisible by `p^2`. The second is a uniform bound, at some level `b`, for the reciprocal
+    sum of the primes that are tall at level `b` and have an even exponent. Both statements are open.
+
+The block lemmas `rawBlock`, `highBlock` and `highMassLocal` of `HubMassLower1052.lean` hold for each set of
+odd primes of `n` with odd exponent. The proof of P1 is an induction on the dyadic blocks.
+
 Result 3 gives this consequence. Let `r` be the least repeated prime.
 Then some repeated prime `q` has `e(q) > q^b` for each `b` with `(3 (b + 2))^A < r`.
 
@@ -78,7 +100,7 @@ Take `J` near `(b + 2) exp(G)`. The certificate needs a fixed mass. Thus `log r 
 
 ## Build
 
-Run `bash build.sh` in WSL or Linux. The script compiles the 128 modules of `order.txt` in dependency order.
+Run `bash build.sh` in WSL or Linux. The script compiles the 130 modules of `order.txt` in dependency order.
 It needs the pinned checkout with the merged LeftToSolve reductions built as the package `OMAReductions`.
 Set `OMA_FC` to the checkout. Set `OUT` to keep the oleans.
 The script stops at the first error, at `sorryAx`, and at a `sorry` warning.

@@ -9,7 +9,7 @@ The cost of this exclusion is the exponential of their reciprocal sum. The sum o
 blocks converges. The proof does not use the binary exponent. -/
 namespace Erdos1052.RepeatedMassSieve.HubGap
 open Finset FablePrefixGap1052
-open FableSieveTail1052 (siftSimple dyadicSum windowProduct)
+open FableSieveTail1052 (multiplicityExceptions dyadicSum windowProduct)
 open Erdos1052.PrimeSieve (upperConstant sieveUpper)
 
 theorem throughData {y q : ℕ} {E : Finset ℕ} (mem : q∈primesThrough y E) : q.Prime ∧ q≠2 ∧ q≤y := by
@@ -62,6 +62,56 @@ theorem squareSmall : ∀k : ℕ,9≤k → 4*(k+1)^2≤2^k := by
       _ = (4*(k+1)^2)*2 := by ring
       _ ≤ 2^k*2 := Nat.mul_le_mul_right 2 ih
 
+/-- The odd primes of `n` with odd exponent. A simple prime is one of them. -/
+def oddParts (n : ℕ) : Finset ℕ := n.primeFactors.filter (fun p=>p≠2 ∧ Odd (n.factorization p))
+
+theorem simples_subset_oddParts (n : ℕ) : simples n⊆oddParts n := by
+  intro p hp
+  obtain ⟨pm,p2,one⟩ := mem_simples.mp hp
+  exact mem_filter.mpr ⟨pm,p2,by rw [one]; exact odd_one⟩
+
+theorem oddPart_prime {n p : ℕ} (hp : p∈oddParts n) : p.Prime ∧ p≠2 :=
+  ⟨Nat.prime_of_mem_primeFactors (mem_filter.mp hp).1,(mem_filter.mp hp).2.1⟩
+
+/-- Sift a set of primes of odd exponent by any set of odd primes. The cost is the total
+valuation. For an odd exponent `e`, the number `p + 1` divides `p ^ e + 1`. -/
+theorem siftOdd {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (W Q : Finset ℕ)
+    (ws : W⊆oddParts n) (qs : ∀q∈Q,q.Prime ∧ q≠2) :
+    W.card ≤ (∑q∈Q,n.factorization q) + (W.filter (fun p=>∀q∈Q,¬q∣p+1)).card := by
+  classical
+  let R := W.filter (fun p=>∃q∈Q,q∣p^n.factorization p+1)
+  have bound := multiplicityExceptions hn W Q (ws.trans (filter_subset _ _)) qs
+  let V := W.filter (fun p=>∀q∈Q,¬q∣p+1)
+  have inc : W\R⊆V := by
+    intro p hp
+    obtain ⟨pp,nr⟩ := mem_sdiff.mp hp
+    have odd := (mem_filter.mp (ws pp)).2.2
+    refine mem_filter.mpr ⟨pp,?_⟩
+    intro q hq dv
+    have lift : p+1∣p^n.factorization p+1 := by
+      have h := odd.nat_add_dvd_pow_add_pow (x:=p) (y:=1)
+      simpa only [one_pow] using h
+    exact nr (mem_filter.mpr ⟨pp,q,hq,dv.trans lift⟩)
+  have c := card_sdiff_add_card_eq_card (show R⊆W from filter_subset _ _)
+  have cc := card_le_card inc
+  change R.card≤_ at bound
+  change W.card≤_+V.card
+  omega
+
+/-- The sieve product uses only the excluded primes up to the cutoff. -/
+theorem densityTo_local (y : ℕ) (E : Finset ℕ) :
+    densityTo y E=densityTo y (E.filter (fun q=>q≤y)) := by
+  unfold densityTo
+  congr 1
+  ext q
+  unfold primesThrough
+  simp only [mem_sdiff,mem_insert,mem_filter,Nat.mem_primesLE]
+  constructor
+  · rintro ⟨⟨le,pr⟩,out⟩
+    exact ⟨⟨le,pr⟩,fun h=>out (h.imp id (fun h=>h.1))⟩
+  · rintro ⟨⟨le,pr⟩,out⟩
+    exact ⟨⟨le,pr⟩,fun h=>out (h.imp id (fun h=>⟨h,le⟩))⟩
+
 /-- The repeated odd primes `q` of `n` with exponent more than `q ^ b`. -/
 def tall (n b : ℕ) : Finset ℕ := (repeats n).filter (fun q=>q^b<n.factorization q)
 
@@ -80,7 +130,7 @@ def blockCutoff (b j : ℕ) : ℕ := 2^(j/(4*(b+2)))
 
 /-- The simple primes of one dyadic block, with the tall primes out of the sieve. -/
 theorem rawBlock {n j : ℕ} (b : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (W : Finset ℕ)
-    (ws : W⊆simples n) (big : 18≤j) :
+    (ws : W⊆oddParts n) (big : 18≤j) :
     ((W.filter (fun p : ℕ=>p.log2=j)).card:ℝ) ≤
       (2:ℝ)^j*(upperConstant*densityTo (blockCutoff b j) (tall n b)*((j:ℝ)+1)⁻¹+(((j:ℝ)+1)^2)⁻¹) := by
   classical
@@ -112,7 +162,7 @@ theorem rawBlock {n j : ℕ} (b : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (W : 
     rw [yk,←pow_mul]
     exact Nat.pow_le_pow_right (by decide) (by omega)
   have ypos : 0<y := by rw [yk]; positivity
-  have sift := siftSimple hn B Q ((filter_subset _ _).trans (vw.trans ws))
+  have sift := siftOdd hn B Q ((filter_subset _ _).trans (vw.trans ws))
     (fun q hq=>⟨(throughData hq).1,(throughData hq).2.1⟩)
   have empty : B.filter accepts=∅ := filter_false_of_mem (fun p hp=>(mem_filter.mp hp).2)
   change B.card≤(∑q∈Q,n.factorization q)+(B.filter accepts).card at sift
@@ -161,7 +211,7 @@ theorem rawBlock {n j : ℕ} (b : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (W : 
   have sv := sieveUpper j Q G
     (fun q hq=>⟨(throughData hq).1,(throughData hq).2.1,
       (Nat.pow_le_pow_left (throughData hq).2.2 4).trans y4⟩)
-    (fun p hp=>⟨(simple_prime (ws (vw (mem_filter.mp hp).1))).1,
+    (fun p hp=>⟨(oddPart_prime (ws (vw (mem_filter.mp hp).1))).1,
       (mem_filter.mp (mem_filter.mp hp).1).2,(mem_filter.mp hp).2⟩)
   change (G.card:ℝ)≤upperConstant*2^j/((j:ℝ)+1)*densityTo y E at sv
   have good : (G.card:ℝ)≤(2:ℝ)^j*(upperConstant*densityTo y E*((j:ℝ)+1)⁻¹) := by
@@ -176,7 +226,8 @@ theorem rawBlock {n j : ℕ} (b : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (W : 
 
 /-- The block estimate with the product over the sieve primes replaced by the Mertens bound. -/
 theorem highBlock {n j : ℕ} (b : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (W : Finset ℕ)
-    (ws : W⊆simples n) {H : ℝ} (eh : (∑q∈tall n b,(q:ℝ)⁻¹)≤H)
+    (ws : W⊆oddParts n) {H : ℝ}
+    (eh : (∑q∈(tall n b).filter (fun q=>q≤blockCutoff b j),(q:ℝ)⁻¹)≤H)
     (big : 18≤j) (deep : 4*(b+2)≤j) :
     ((W.filter (fun p : ℕ=>p.log2=j)).card:ℝ) ≤
       (2:ℝ)^j*((8*((b:ℝ)+2)*upperConstant*Real.exp (2+H)/Real.log 2+1)*(((j:ℝ)+1)^2)⁻¹) := by
@@ -189,8 +240,9 @@ theorem highBlock {n j : ℕ} (b : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (W :
   have up : 0≤upperConstant := by dsimp [upperConstant]; positivity
   have l2 : 0<Real.log 2 := Real.log_pos (by norm_num)
   have jr : (0:ℝ)<(j:ℝ)+1 := by positivity
-  have rho := windowProduct y E eh
-  change densityTo y E*Real.log ((y:ℝ)+1)≤Real.exp (2+H) at rho
+  have rho := windowProduct y (E.filter (fun q=>q≤y)) eh
+  change densityTo y (E.filter (fun q=>q≤y))*Real.log ((y:ℝ)+1)≤Real.exp (2+H) at rho
+  rw [←densityTo_local] at rho
   have dn := densityTo_nonneg y E
   have kpos : 1≤k := (Nat.one_le_div_iff (by omega)).mpr deep
   have modlt : j%D<D := Nat.mod_lt j (by omega)
@@ -238,10 +290,11 @@ theorem highBlock {n j : ℕ} (b : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (W :
   rw [add_mul,one_mul]
   exact add_le_add step le_rfl
 
-/-- The simple primes above one dyadic level have reciprocal sum of order `exp H / J`. -/
-theorem highMass {n J : ℕ} (b : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (W : Finset ℕ)
-    (ws : W⊆simples n) {H : ℝ} (eh : (∑q∈tall n b,(q:ℝ)⁻¹)≤H)
-    (big : 18≤J) (deep : 4*(b+2)≤J) (far : ∀p∈W,J≤p.log2) :
+/-- The primes of odd exponent above one dyadic level have reciprocal sum of order
+`exp H / J`. The bound `H` is for the tall primes up to the cutoff of each block. -/
+theorem highMassLocal {n J : ℕ} (b : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (W : Finset ℕ)
+    (ws : W⊆oddParts n) {H : ℝ} (big : 18≤J) (deep : 4*(b+2)≤J) (far : ∀p∈W,J≤p.log2)
+    (eh : ∀p∈W,(∑q∈(tall n b).filter (fun q=>q≤blockCutoff b p.log2),(q:ℝ)⁻¹)≤H) :
     mass W ≤ (8*((b:ℝ)+2)*upperConstant*Real.exp (2+H)/Real.log 2+1)*(J:ℝ)⁻¹ := by
   classical
   have up : 0≤upperConstant := by dsimp [upperConstant]; positivity
@@ -250,15 +303,16 @@ theorem highMass {n J : ℕ} (b : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (W : 
   have cpos : 0≤c := by dsimp only [c]; positivity
   let f (j : ℕ) : ℝ := c*(((j:ℝ)+1)^2)⁻¹
   have count (j : ℕ) : ((W.filter (fun p : ℕ=>p.log2=j)).card:ℝ)≤(2:ℝ)^j*f j := by
-    by_cases hj : J≤j
-    · exact highBlock b hn W ws eh (big.trans hj) (deep.trans hj)
-    · have empty : W.filter (fun p : ℕ=>p.log2=j)=∅ := by
-        apply filter_false_of_mem
-        intro p hp eq
-        exact hj (eq ▸ far p hp)
-      rw [empty,card_empty,Nat.cast_zero]
+    by_cases non : (W.filter (fun p : ℕ=>p.log2=j)).Nonempty
+    · obtain ⟨p,pm⟩ := non
+      obtain ⟨pw,hj⟩ := mem_filter.mp pm
+      have above : J≤j := hj ▸ far p pw
+      have local₁ := eh p pw
+      rw [hj] at local₁
+      exact highBlock b hn W ws local₁ (big.trans above) (deep.trans above)
+    · rw [not_nonempty_iff_eq_empty.mp non,card_empty,Nat.cast_zero]
       positivity
-  have first := dyadicSum W (fun p hp=>(simple_prime (ws hp)).1.pos) count
+  have first := dyadicSum W (fun p hp=>(oddPart_prime (ws hp)).1.pos) count
   have tail := tailSquares (J:=J) (by omega) (W.image Nat.log2) (by
     intro j hj
     obtain ⟨p,hp,rfl⟩ := mem_image.mp hj
@@ -267,6 +321,14 @@ theorem highMass {n J : ℕ} (b : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (W : 
   calc (∑p∈W,((p:ℝ)+1)⁻¹) ≤ ∑j∈W.image Nat.log2,f j := first
     _ = c*∑j∈W.image Nat.log2,(((j:ℝ)+1)^2)⁻¹ := by rw [mul_sum]
     _ ≤ c*(J:ℝ)⁻¹ := mul_le_mul_of_nonneg_left tail cpos
+
+/-- The form of `highMassLocal` with one bound for all the tall primes. -/
+theorem highMass {n J : ℕ} (b : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (W : Finset ℕ)
+    (ws : W⊆oddParts n) {H : ℝ} (eh : (∑q∈tall n b,(q:ℝ)⁻¹)≤H)
+    (big : 18≤J) (deep : 4*(b+2)≤J) (far : ∀p∈W,J≤p.log2) :
+    mass W ≤ (8*((b:ℝ)+2)*upperConstant*Real.exp (2+H)/Real.log 2+1)*(J:ℝ)⁻¹ :=
+  highMassLocal b hn W ws big deep far (fun _ _=>
+    (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun _ _ _=>by positivity)).trans eh)
 
 /-- The hub ends below one dyadic level, with one fixed sieve cutoff. -/
 theorem lowHubMass {n y J : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (yp : 0<y)
@@ -468,7 +530,8 @@ theorem tallMassUniform : ∃A : ℕ,∀b n : ℕ,Erdos1052.IsUnitaryPerfect n �
   have low := lowHubMass (J:=J) hn yp rfar
   change mass L≤_ at low
   have highPart := highMass (J:=J) b hn U
-    ((filter_subset _ _).trans (filter_subset _ _)) (le_refl G) j18 jdeep
+    (((filter_subset _ _).trans (filter_subset _ _)).trans (simples_subset_oddParts n))
+    (le_refl G) j18 jdeep
     (fun p hp=>Nat.le_of_not_gt (mem_filter.mp hp).2)
   have ybig : 64/δ+1<(y:ℝ) := by
     have mono : Real.exp (a₂/5)≤Real.exp (t/5) := by
@@ -723,7 +786,7 @@ theorem rawProfile : ∃B : ℕ,∃c : ℝ,0<c ∧ ∀b n : ℕ,Erdos1052.IsUnit
     upperConstant*densityTo (blockCutoff b j) (tall n b)*((j:ℝ)+1)⁻¹+(((j:ℝ)+1)^2)⁻¹
   have count (j : ℕ) : (((hubEnds n).filter (fun p : ℕ=>p.log2=j)).card:ℝ)≤(2:ℝ)^j*f j := by
     by_cases hj : J≤j
-    · exact rawBlock b hn (hubEnds n) ws (j18.trans hj)
+    · exact rawBlock b hn (hubEnds n) (ws.trans (simples_subset_oddParts n)) (j18.trans hj)
     · have empty : (hubEnds n).filter (fun p : ℕ=>p.log2=j)=∅ := by
         apply filter_false_of_mem
         intro p hp eq
