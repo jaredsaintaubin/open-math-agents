@@ -56,6 +56,10 @@ P2. `evenTallMass`. There is an absolute constant `A`. For each level `b`, some 
 P3. `oddTallRatio`. Assume that each repeated prime `q` with `e(q) > q^b` has odd exponent.
     Then some repeated prime is at most `(3 (b + 2))^A`.
 
+P3b. `evenExponentLarge`. If each even exponent of a repeated prime is at most `M`, then some repeated prime is at
+    most `(3 (⌊log₂ M⌋ + 3))^A`. Thus a number with least repeated prime `r` has a repeated prime with an even
+    exponent more than `2^(r^(1/A)/3 - 3)`. A number whose repeated primes all have odd exponents has a repeated
+    prime below `9^A`.
 P4. `finite_iff_fixed_and_evenTallBounded` (file `EvenTallFiniteness1052.lean`). The finiteness of the unitary perfect
     numbers is equivalent to two statements together. The first is the finiteness, for each odd prime `p`, of the
     unitary perfect numbers divisible by `p^2`. The second is a uniform bound, at some level `b`, for the reciprocal

@@ -393,7 +393,27 @@ theorem oddTallRatio : ∃A : ℕ,∀b n : ℕ,Erdos1052.IsUnitaryPerfect n → 
         exact mul_le_mul_of_nonneg_right e3 bpos.le
   exact_mod_cast size
 
+/-- **A large even exponent.** There is an absolute constant `A`. Let `n` be a unitary perfect
+number with binary exponent at least 10. If each even exponent of a repeated odd prime is at
+most `M`, then some repeated odd prime is at most `(3 * (⌊log₂ M⌋ + 3)) ^ A`. -/
+theorem evenExponentLarge : ∃A : ℕ,∀n M : ℕ,Erdos1052.IsUnitaryPerfect n →
+    10≤n.factorization 2 →
+    (∀q∈repeats n,¬Odd (n.factorization q) → n.factorization q≤M) →
+    ∃r∈repeats n,r≤(3*(M.log2+3))^A := by
+  obtain ⟨A,bound⟩ := oddTallRatio
+  refine ⟨A,fun n M hn ten cap=>?_⟩
+  have h := bound (M.log2+1) n hn ten (by
+    intro q hq tallq
+    by_contra even
+    have le := cap q hq even
+    have q2 : 2≤q := (Nat.prime_of_mem_primeFactors (mem_repeats.mp hq).1).two_le
+    have big : M<2^(M.log2+1) := Nat.lt_log2_self
+    have pw : 2^(M.log2+1)≤q^(M.log2+1) := Nat.pow_le_pow_left q2 _
+    omega)
+  exact h
+
 #print axioms oddTallBounded
 #print axioms evenTallMass
 #print axioms oddTallRatio
+#print axioms evenExponentLarge
 end Erdos1052.RepeatedMassSieve.HubGap
