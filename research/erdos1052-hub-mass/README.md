@@ -25,7 +25,7 @@ The binary exponent `a` is not in these bounds.
 2. `tallMassUniform`. There is an absolute constant `A`. For each level `b`, some repeated prime `r` satisfies
    `log r ≤ A (1 + log (b + 2)) (1 + Σ 1/q)`. The sum is over the primes that are tall at level `b`.
 3. `boundedRatio`. If `e(q) ≤ q^b` for each repeated prime `q`, then some repeated prime is at most `(3 (b + 2))^A`.
-4. `repeatedCountLower`. The least repeated prime `r` satisfies `r log r ≤ A (r + #R)`.
+4. `repeatedCountLower`. Some repeated prime `r` satisfies `r log r ≤ A (r + #R)`. The proof uses the least one.
 5. `rawProfile`. There are absolute constants `B` and `c > 0`. Assume that each repeated prime is above `B`.
    For a dyadic block `j`, let `D_j` be the product of `1 - 1/q` over the odd primes
    `q ≤ 2^⌊j / (4 (b + 2))⌋` that are not tall at level `b`. Then `c ≤ Σ_j D_j / (j + 1)`.
@@ -38,7 +38,8 @@ Then some repeated prime `q` has `e(q) > q^b` for each `b` with `(3 (b + 2))^A <
 
 6. `leastRepeatedPolylog` (`PolylogRepeatedPrime1052.lean`). There is an absolute `K`.
    Some repeated prime is at most `(⌊log₂ (a + 2)⌋ + 2)^K`.
-7. `leastRepeatedHubCount` (`HubCountCutoff1052.lean`). The same bound holds with the number of hub ends in the place of `a`.
+7. `leastRepeatedHubCount` (`HubCountCutoff1052.lean`). The same bound holds with `max(M, 2)` in the place of `a + 2`,
+   where `M` is the number of hub ends.
 8. `leastRepeatedBound` (`LeastRepeatedMass1052.lean`). If `Σ_{q ∈ R} 1/q ≤ H`, then some repeated prime is at most `B(H)`.
 9. `finiteness_iff_mass_and_fixed` (`HarmonicFiniteness1052.lean`). The finiteness of the unitary perfect numbers is
    equivalent to two statements together. The first is a uniform bound for `Σ_{q ∈ R} 1/q`.
