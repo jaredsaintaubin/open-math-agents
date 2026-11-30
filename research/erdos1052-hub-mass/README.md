@@ -31,24 +31,29 @@ The binary exponent `a` is not in these bounds.
    `q ≤ 2^⌊j / (4 (b + 2))⌋` that are not tall at level `b`. Then `c ≤ Σ_j D_j / (j + 1)`.
    The sum is over the blocks `j = ⌊log₂ p⌋` of the hub ends `p`. The constants do not depend on `b`.
 
+6. `finite_iff_fixed_and_tallBounded` (file `TallMassFiniteness1052.lean`). The finiteness of the unitary perfect
+   numbers is equivalent to two statements together. The first is the finiteness, for each odd prime `p`, of the
+   unitary perfect numbers divisible by `p^2`. The second is a uniform bound, at some level `b`, for the reciprocal
+   sum of the primes that are tall at level `b`. Both statements are open.
+
 Result 3 gives this consequence. Let `r` be the least repeated prime.
 Then some repeated prime `q` has `e(q) > q^b` for each `b` with `(3 (b + 2))^A < r`.
 
 ## Earlier local results in this directory
 
-6. `leastRepeatedPolylog` (`PolylogRepeatedPrime1052.lean`). There is an absolute `K`.
+7. `leastRepeatedPolylog` (`PolylogRepeatedPrime1052.lean`). There is an absolute `K`.
    Some repeated prime is at most `(⌊log₂ (a + 2)⌋ + 2)^K`.
-7. `leastRepeatedHubCount` (`HubCountCutoff1052.lean`). The same bound holds with `max(M, 2)` in the place of `a + 2`,
+8. `leastRepeatedHubCount` (`HubCountCutoff1052.lean`). The same bound holds with `max(M, 2)` in the place of `a + 2`,
    where `M` is the number of hub ends.
-8. `leastRepeatedBound` (`LeastRepeatedMass1052.lean`). If `Σ_{q ∈ R} 1/q ≤ H`, then some repeated prime is at most `B(H)`.
-9. `finiteness_iff_mass_and_fixed` (`HarmonicFiniteness1052.lean`). The finiteness of the unitary perfect numbers is
+9. `leastRepeatedBound` (`LeastRepeatedMass1052.lean`). If `Σ_{q ∈ R} 1/q ≤ H`, then some repeated prime is at most `B(H)`.
+10. `finiteness_iff_mass_and_fixed` (`HarmonicFiniteness1052.lean`). The finiteness of the unitary perfect numbers is
    equivalent to two statements together. The first is a uniform bound for `Σ_{q ∈ R} 1/q`.
    The second is the finiteness, for each odd prime `p`, of the unitary perfect numbers divisible by `p^2`.
-10. `finite_iff_dense_exceptional` (`DenseExceptionalReduction1052.lean`). A version of result 9 for the numbers
+11. `finite_iff_dense_exceptional` (`DenseExceptionalReduction1052.lean`). A version of result 10 for the numbers
     that admit no elementary component removal. The second class has a large reciprocal sum of tall primes
     below a power of `log a`.
 
-Results 1 to 5 use the certificate `gap_leastRepeatedBound` (`PointwiseHubGap1052.lean`) and the upper-bound sieve
+Results 1 to 6 use the certificate `gap_leastRepeatedBound` (`PointwiseHubGap1052.lean`) and the upper-bound sieve
 `sieveUpper` (`VerifiedUpperSieve1052.lean`).
 The certificate states this: if each repeated prime is large, then the product of `1 + q^(-e(q))` over `R`
 and of `(p + 1)/(p - 1)` over the hub ends is more than `1 + 10^(-25)`.
@@ -67,7 +72,7 @@ Take `J` near `(b + 2) exp(G)`. The certificate needs a fixed mass. Thus `log r 
 
 ## Build
 
-Run `bash build.sh` in WSL or Linux. The script compiles the 126 modules of `order.txt` in dependency order.
+Run `bash build.sh` in WSL or Linux. The script compiles the 127 modules of `order.txt` in dependency order.
 It needs the pinned checkout with the merged LeftToSolve reductions built as the package `OMAReductions`.
 Set `OMA_FC` to the checkout. Set `OUT` to keep the oleans.
 The script stops at the first error, at `sorryAx`, and at a `sorry` warning.
