@@ -68,6 +68,37 @@ P4. `finite_iff_fixed_and_evenTallBounded` (file `EvenTallFiniteness1052.lean`).
 The block lemmas `rawBlock`, `highBlock` and `highMassLocal` of `HubMassLower1052.lean` hold for each set of
 odd primes of `n` with odd exponent. The proof of P1 is an induction on the dyadic blocks.
 
+
+## The 2-adic hierarchy (files `TwoAdicBlocks1052.lean`, `TwoAdicHierarchy1052.lean`)
+
+Let `q` be a repeated prime and let `t` be the 2-adic valuation of `e(q)`. Then `q^(2^t) + 1` divides `q^e(q) + 1`.
+Let `ℓ ≡ 1 (mod 2^(t+1))` be a prime and `ρ` a residue with `ρ^(2^t) ≡ -1 (mod ℓ)`.
+If `q ≡ ρ (mod ℓ)`, then `q` supplies `ℓ`. A sieve by the classes `ρ` applies to these primes `q`.
+
+H1. `twoAdicWitness`. Fix `s`, `b` and `H`. If the primes that are tall at level `b` and have `2^(s+1) | e(q)` have
+    reciprocal sum at most `H`, then some repeated prime is at most `B(s, b, H)`.
+H2. `boundedValuation`. If no repeated prime has an exponent divisible by `2^(s+1)`, then some repeated prime is at
+    most `B(s)`.
+H3. `finite_iff_fixed_and_deepBounded`. The finiteness of the unitary perfect numbers is equivalent to two statements
+    together. The first is the finiteness, for each odd prime `p`, of the unitary perfect numbers divisible by `p^2`.
+    The second is a uniform bound, for some `s` and `b`, for the reciprocal sum of the primes that are tall at
+    level `b` and have `2^(s+1) | e(q)`. Both statements are open.
+
+Thus a family with unbounded least repeated prime has, for each fixed `s`, unbounded reciprocal mass on the tall
+primes whose exponents are divisible by `2^(s+1)`. The bound `B` is not explicit, and the dependence on `H` is not
+linear here.
+
+Tools, each of independent use:
+
+- `logSum_lower` (`APMertens1052.lean`, Mathlib only). For an invertible class `a` modulo `q` there are `c > 0` and `C`
+  such that the sum of `log p / p` over the primes `p ≤ X` in the class is at least `c log X - C`.
+  The proof uses the lower bound of Mathlib for the Dirichlet series of the von Mangoldt function on a residue class,
+  and the Chebyshev bound for `ψ`.
+- `tower` (`TowerMertens1052.lean`). The primes `ℓ ≡ 1 (mod m)` up to `X₀^(M^k)` have reciprocal sum at least `k / M`.
+- `sieveUpperClass` (`ClassSieve1052.lean`). The upper-bound sieve for the primes of a dyadic block that avoid one
+  arbitrary residue class modulo each prime of a set.
+- `exists_root` (`ClassResidue1052.lean`). A prime `ℓ ≡ 1 (mod 2^(t+1))` has a residue `ρ` with `ρ^(2^t) ≡ -1`.
+
 Result 3 gives this consequence. Let `r` be the least repeated prime.
 Then some repeated prime `q` has `e(q) > q^b` for each `b` with `(3 (b + 2))^A < r`.
 
@@ -104,7 +135,7 @@ Take `J` near `(b + 2) exp(G)`. The certificate needs a fixed mass. Thus `log r 
 
 ## Build
 
-Run `bash build.sh` in WSL or Linux. The script compiles the 130 modules of `order.txt` in dependency order.
+Run `bash build.sh` in WSL or Linux. The script compiles the 136 modules of `order.txt` in dependency order.
 It needs the pinned checkout with the merged LeftToSolve reductions built as the package `OMAReductions`.
 Set `OMA_FC` to the checkout. Set `OUT` to keep the oleans.
 The script stops at the first error, at `sorryAx`, and at a `sorry` warning.
