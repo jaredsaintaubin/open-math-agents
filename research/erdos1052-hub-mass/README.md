@@ -1,0 +1,79 @@
+# Repeated odd primes of a unitary perfect number
+
+These Lean files give partial results for Erdős problem 1052.
+They do not prove that the unitary perfect numbers are finite.
+That question is open.
+
+Lean 4.33.1 checks each file against the pinned `formal-conjectures` commit `9097e2f90e66`.
+Each main theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
+
+## Notation
+
+Let `n` be a unitary perfect number and let `a` be the exponent of 2 in `n`.
+An odd prime `q` is *repeated* if `q^2` divides `n`. It is *simple* if it divides `n` one time only.
+Write `e(q)` for the exponent of `q` in `n`, and `R` for the set of the repeated odd primes.
+A *hub end* is a simple prime `p` such that the least odd prime factor of `p + 1` is repeated.
+A repeated prime `q` is *tall at level `b`* if `e(q) > q^b`.
+Each theorem below has the hypothesis `a ≥ 10`.
+
+## New results (file `HubMassLower1052.lean`)
+
+The binary exponent `a` is not in these bounds.
+
+1. `hubMassLower`. There is an absolute constant `A`. Some repeated prime `r` satisfies
+   `log r ≤ A (1 + Σ_{q ∈ R} 1/q)`.
+2. `tallMassUniform`. There is an absolute constant `A`. For each level `b`, some repeated prime `r` satisfies
+   `log r ≤ A (1 + log (b + 2)) (1 + Σ 1/q)`. The sum is over the primes that are tall at level `b`.
+3. `boundedRatio`. If `e(q) ≤ q^b` for each repeated prime `q`, then some repeated prime is at most `(3 (b + 2))^A`.
+4. `repeatedCountLower`. The least repeated prime `r` satisfies `r log r ≤ A (r + #R)`.
+5. `rawProfile`. There are absolute constants `B` and `c > 0`. Assume that each repeated prime is above `B`.
+   For a dyadic block `j`, let `D_j` be the product of `1 - 1/q` over the odd primes
+   `q ≤ 2^⌊j / (4 (b + 2))⌋` that are not tall at level `b`. Then `c ≤ Σ_j D_j / (j + 1)`.
+   The sum is over the blocks `j = ⌊log₂ p⌋` of the hub ends `p`. The constants do not depend on `b`.
+
+Result 3 gives this consequence. Let `r` be the least repeated prime.
+Then some repeated prime `q` has `e(q) > q^b` for each `b` with `(3 (b + 2))^A < r`.
+
+## Earlier local results in this directory
+
+6. `leastRepeatedPolylog` (`PolylogRepeatedPrime1052.lean`). There is an absolute `K`.
+   Some repeated prime is at most `(⌊log₂ (a + 2)⌋ + 2)^K`.
+7. `leastRepeatedHubCount` (`HubCountCutoff1052.lean`). The same bound holds with the number of hub ends in the place of `a`.
+8. `leastRepeatedBound` (`LeastRepeatedMass1052.lean`). If `Σ_{q ∈ R} 1/q ≤ H`, then some repeated prime is at most `B(H)`.
+9. `finiteness_iff_mass_and_fixed` (`HarmonicFiniteness1052.lean`). The finiteness of the unitary perfect numbers is
+   equivalent to two statements together. The first is a uniform bound for `Σ_{q ∈ R} 1/q`.
+   The second is the finiteness, for each odd prime `p`, of the unitary perfect numbers divisible by `p^2`.
+10. `finite_iff_dense_exceptional` (`DenseExceptionalReduction1052.lean`). A version of result 9 for the numbers
+    that admit no elementary component removal. The second class has a large reciprocal sum of tall primes
+    below a power of `log a`.
+
+Results 1 to 5 use the certificate `gap_leastRepeatedBound` (`PointwiseHubGap1052.lean`) and the upper-bound sieve
+`sieveUpper` (`VerifiedUpperSieve1052.lean`).
+The certificate states this: if each repeated prime is large, then the product of `1 + q^(-e(q))` over `R`
+and of `(p + 1)/(p - 1)` over the hub ends is more than `1 + 10^(-25)`.
+
+## The proof of results 1 to 5
+
+A hub end `p` has `p + 1` free of each odd prime below the least repeated prime.
+Sort the hub ends into dyadic blocks. In block `j`, sieve `p + 1` by the odd primes up to `2^⌊j / (4 (b + 2))⌋`
+that are not tall. A prime `q` in the sieve divides `p + 1` for at most `e(q)` simple primes `p`.
+Thus the sieve loses at most `2^(j/4)` primes of the block. The other primes of the block number at most
+`C 2^j D_j / (j + 1)`. The Mertens bound gives `D_j ≤ C (b + 2) exp(G) / j`, where `G` is the reciprocal sum of the tall primes.
+Thus the blocks above a level `J` have total reciprocal mass at most `C (b + 2) exp(G) / J`.
+For the blocks below `J`, sieve by each odd prime up to a fourth root of half the least repeated prime `r`.
+Their mass is at most `C (1 + log J) / log r`.
+Take `J` near `(b + 2) exp(G)`. The certificate needs a fixed mass. Thus `log r ≤ A (1 + log (b + 2)) (1 + G)`.
+
+## Build
+
+Run `bash build.sh` in WSL or Linux. The script compiles the 126 modules of `order.txt` in dependency order.
+It needs the pinned checkout with the merged LeftToSolve reductions built as the package `OMAReductions`.
+Set `OMA_FC` to the checkout. Set `OUT` to keep the oleans.
+The script stops at the first error, at `sorryAx`, and at a `sorry` warning.
+
+## Credits
+
+`FablePrefixGap1052.lean` and `FableTwoModFour1052.lean` copy lemmas from the accepted proof of step `R1.H1` by @adammcarter.
+`VerifiedBaseTwoBang1052.lean` is the accepted proof of step `R5.H1` by @Hankyone, with lemmas from @JamesSlash and @sebastianbachmaier.
+The imported reductions are by @adammcarter (`R1`), @ubuwaits (`R2`) and later authors of the steps below them.
+The other files are by @jaredsaintaubin with Claude.
